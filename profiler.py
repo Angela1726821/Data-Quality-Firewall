@@ -1,3 +1,4 @@
+
 import json
 from pathlib import Path
 
@@ -15,7 +16,9 @@ def build_profile(df):
 
         column_info = {
             "type": str(series.dtype),
-            "missing_percent": round(float(series.isna().mean() * 100), 2),
+            "missing_percent": round(
+                float(series.isna().mean() * 100), 2
+            ),
         }
 
         if pd.api.types.is_numeric_dtype(series):
@@ -32,10 +35,14 @@ def build_profile(df):
                 }
 
         else:
-            unique_values = series.dropna().astype(str).unique()
+            unique_values = (
+                series.dropna().astype(str).unique()
+            )
 
             if len(unique_values) <= 50:
-                column_info["allowed_values"] = unique_values.tolist()
+                column_info["allowed_values"] = (
+                    unique_values.tolist()
+                )
 
         column_profiles[column] = column_info
 
@@ -48,7 +55,15 @@ def build_profile(df):
 
 
 def save_profile(profile):
-    PROFILE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    PROFILE_PATH.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
     with PROFILE_PATH.open("w", encoding="utf-8") as file:
-        json.dump(profile, file, ensure_ascii=False, indent=2)
+        json.dump(
+            profile,
+            file,
+            ensure_ascii=False,
+            indent=2,
+        )
