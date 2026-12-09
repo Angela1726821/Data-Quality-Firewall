@@ -1,0 +1,55 @@
+{
+  "row_count": 15,
+  "columns": [
+    "product_category",
+    "quantity",
+    "unit_price",
+    "total_amount",
+    "payment_status"
+  ],
+  "duplicate_rows": 0,
+  "column_profiles": {
+    "product_category": {
+      "type": "str",
+      "missing_percent": 0.0,
+      "allowed_values": [
+        "software",
+        "hardware",
+        "support",
+        "office"
+      ]
+    },
+    "quantity": {
+      "type": "int64",
+      "missing_percent": 0.0,
+      "numeric": {
+        "lower_bound": -1.5,
+        "upper_bound": 6.5
+      }
+    },
+    "unit_price": {
+      "type": "int64",
+      "missing_percent": 0.0,
+      "numeric": {
+        "lower_bound": -2.5,
+        "upper_bound": 197.5
+      }
+    },
+    "total_amount": {
+      "type": "int64",
+      "missing_percent": 0.0,
+      "numeric": {
+        "lower_bound": -91.25,
+        "upper_bound": 518.75
+      }
+    },
+    "payment_status": {
+      "type": "str",
+      "missing_percent": 0.0,
+      "allowed_values": [
+        "paid",
+        "pending"
+      ]
+    }
+  }
+}

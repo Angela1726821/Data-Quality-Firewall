@@ -1,0 +1,16 @@
+product_category,quantity,unit_price,total_amount,payment_status
+software,1,100,100,paid
+hardware,2,75,150,paid
+analytics,100,500,50000,unknown
+hardware,3,80,240,paid
+software,2,110,220,paid
+office,,15,,paid
+support,1,180,180,pending
+hardware,4,90,360,paid
+software,3,65,195,paid
+office,5,60,300,pending
+hardware,4,100,400,paid
+support,2,140,280,paid
+software,1,125,125,paid
+office,3,70,210,pending
+hardware,3,80,240,paid
