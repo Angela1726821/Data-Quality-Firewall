@@ -1,4 +1,4 @@
-
+#ml_detector.py
 from pathlib import Path
 
 import joblib
@@ -150,21 +150,32 @@ def score_with_model(new_df, model_bundle):
 def create_anomaly_visualization(results, new_df, model_bundle):
 
     feature_columns = model_bundle["feature_columns"]
+    medians = model_bundle["medians"]
 
-    feature_data = new_df[feature_columns].apply(
-        pd.to_numeric,
-        errors="coerce",
-    )
+    aligned_data = {}
 
-    feature_data = feature_data.fillna(
-        pd.Series(model_bundle["medians"])
-    )
+    for column in feature_columns:
+        if column in new_df.columns:
+            aligned_data[column] = pd.to_numeric(
+                new_df[column],
+                errors="coerce",
+            )
+        else:
+            aligned_data[column] = pd.Series(
+                medians[column],
+                index=new_df.index,
+            )
+
+    feature_data = pd.DataFrame(
+        aligned_data,
+        index=new_df.index,
+    ).fillna(pd.Series(medians))
 
     scaled_data = model_bundle["scaler"].transform(
         feature_data
     )
 
-    if scaled_data.shape[1] >= 2:
+    if scaled_data.shape[1] >= 2 and scaled_data.shape[0] >= 2:
 
         pca = PCA(n_components=2)
         coordinates = pca.fit_transform(scaled_data)
