@@ -14,7 +14,10 @@ from ml_detector import (
 
 from profiler import build_profile, save_profile
 from validator import load_profile, validate_data
-
+from impact_analyzer import (
+    analyze_downstream_impact,
+    split_clean_and_quarantine,
+)
 
 # ==================================================
 # PAGE CONFIGURATION
@@ -493,6 +496,73 @@ if new_file is not None:
                 st.success(
                     "No data quality issues were detected."
                 )
+
+            # ==================================================
+            # SECTION 3B - DOWNSTREAM REPORTING IMPACT
+            # ==================================================
+
+            st.divider()
+            st.header("3B. Downstream Reporting Impact")
+            st.write(
+                "Simulation of what would break or distort BI dashboards "
+                "if this file entered production systems unvalidated."
+            )
+
+            profile = load_profile()
+            clean_passed_df, quarantine_df = split_clean_and_quarantine(
+                new_df, findings, ml_results
+            )
+            impact_alerts, kpi_comparison_df = analyze_downstream_impact(
+                new_df, clean_passed_df, findings, profile
+            )
+
+            if impact_alerts:
+                st.dataframe(
+                    pd.DataFrame(impact_alerts),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+            else:
+                st.success("Downstream reports are safe. No breaking changes detected.")
+
+            if not kpi_comparison_df.empty:
+                st.subheader("KPI Simulation: Unfiltered vs. Firewall Protected")
+                st.dataframe(
+                    kpi_comparison_df,
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+            # ==================================================
+            # SECTION 3C - QUARANTINE & CLEAN DATA EXPORT
+            # ==================================================
+
+            st.divider()
+            st.header("3C. Quarantine & Clean Data Export")
+
+            q_col1, q_col2 = st.columns(2)
+            with q_col1:
+                st.subheader(f"🚫 Quarantined Rows ({len(quarantine_df)})")
+                if not quarantine_df.empty:
+                    st.dataframe(quarantine_df, use_container_width=True, hide_index=True)
+                    st.download_button(
+                        label="Download Quarantined CSV",
+                        data=quarantine_df.to_csv(index=False).encode("utf-8-sig"),
+                        file_name="quarantined_rows.csv",
+                        mime="text/csv",
+                    )
+                else:
+                    st.success("No rows quarantined.")
+
+            with q_col2:
+                st.subheader(f"✅ Clean Rows Ready for Import ({len(clean_passed_df)})")
+                st.dataframe(clean_passed_df.head(20), use_container_width=True, hide_index=True)
+                st.download_button(
+                    label="Download Clean CSV",
+                    data=clean_passed_df.to_csv(index=False).encode("utf-8-sig"),
+                    file_name="clean_for_import.csv",
+                    mime="text/csv",
+                )                
 
 
             # ==================================================
