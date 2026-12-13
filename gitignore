@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node.js
+frontend/node_modules/
+frontend/dist/
+
+# macOS
+.DS_Store
+
+# Environment variables
+.env
+backend/.env
+
+# Generated files
+profiles/*.json
+profiles/*.joblib
