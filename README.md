@@ -68,7 +68,7 @@ Open a **second terminal** in the main project directory.
 Create and activate the virtual environment:
 
 ```bash
-python3 -m venv .venv
+python -m venv .venv
 source .venv/bin/activate
 ```
 
