@@ -9,3 +9,8 @@ order_id,region,category,quantity,unit_price,total_amount
 1008,Timisoara,Electronics,2,1100,2200
 1009,Bucharest,Furniture,1,950,950
 1010,Cluj,Office,6,110,660
+1011,Bucharest,Electronics,500,1200,600000
+1012,Cluj,Gaming,2,850,1700
+1013,Iasi,Office,,120,
+1014,Timisoara,Furniture,3,abc,abc
+1002,Cluj,Furniture,1,850,850

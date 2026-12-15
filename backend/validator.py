@@ -72,12 +72,12 @@ def validate_data(df, profile):
 
         series = df[column]
 
-        # Check missing values
+        # Check missing values (baseline scaled to the size of the new file)
         missing_mask = series.isna()
         missing_count = int(missing_mask.sum())
 
         baseline_missing = round(
-            profile["row_count"]
+            len(df)
             * column_info["missing_percent"]
             / 100
         )
@@ -92,7 +92,7 @@ def validate_data(df, profile):
                 ),
                 "Details": (
                     f"{missing_count} missing values detected; "
-                    f"the reference dataset contained "
+                    f"the reference rate allows about "
                     f"{baseline_missing}."
                 ),
             })
@@ -208,12 +208,16 @@ def validate_data(df, profile):
                     ),
                 })
 
-    # Check duplicate rows
+    # Check duplicate rows (baseline scaled to the size of the new file)
     duplicate_mask = df.duplicated(keep="first")
 
     duplicate_count = int(duplicate_mask.sum())
 
-    baseline_duplicates = profile["duplicate_rows"]
+    baseline_duplicates = round(
+        len(df)
+        * profile["duplicate_rows"]
+        / max(profile["row_count"], 1)
+    )
 
     if duplicate_count > baseline_duplicates:
 
@@ -226,7 +230,7 @@ def validate_data(df, profile):
             ),
             "Details": (
                 f"{duplicate_count} duplicate rows detected; "
-                f"the reference dataset contained "
+                f"the reference rate allows about "
                 f"{baseline_duplicates}."
             ),
         })

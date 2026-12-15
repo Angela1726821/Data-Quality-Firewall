@@ -13,14 +13,12 @@
     "order_id": {
       "type": "int64",
       "missing_percent": 0.0,
-      "numeric": {
-        "lower_bound": 996.5,
-        "upper_bound": 1014.5
-      }
+      "role": "id"
     },
     "region": {
-      "type": "str",
+      "type": "object",
       "missing_percent": 0.0,
+      "role": "categorical",
       "allowed_values": [
         "Bucharest",
         "Cluj",
@@ -29,8 +27,9 @@
       ]
     },
     "category": {
-      "type": "str",
+      "type": "object",
       "missing_percent": 0.0,
+      "role": "categorical",
       "allowed_values": [
         "Electronics",
         "Furniture",
@@ -40,6 +39,7 @@
     "quantity": {
       "type": "int64",
       "missing_percent": 0.0,
+      "role": "numeric",
       "numeric": {
         "lower_bound": -2.5,
         "upper_bound": 7.5
@@ -48,6 +48,7 @@
     "unit_price": {
       "type": "int64",
       "missing_percent": 0.0,
+      "role": "numeric",
       "numeric": {
         "lower_bound": -1062.5,
         "upper_bound": 2337.5
@@ -56,6 +57,7 @@
     "total_amount": {
       "type": "int64",
       "missing_percent": 0.0,
+      "role": "numeric",
       "numeric": {
         "lower_bound": -818.75,
         "upper_bound": 3251.25

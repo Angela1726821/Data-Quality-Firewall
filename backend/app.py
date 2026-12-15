@@ -1,8 +1,9 @@
+import io
+import json
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import pandas as pd
-import json
 
 from profiler import build_profile, save_profile
 from validator import load_profile, validate_data
@@ -20,6 +21,34 @@ app = Flask(__name__)
 CORS(app)
 
 app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
+
+ML_COLUMNS = [
+    "Row",
+    "Prediction",
+    "Raw Score",
+    "Anomaly Score",
+    "Prediction Code",
+]
+
+
+# =====================================
+# HELPERS
+# =====================================
+
+def read_uploaded_csv(file):
+    """Citeste un CSV cu encoding si separator detectate automat."""
+    raw = file.read()
+
+    text = None
+    for encoding in ("utf-8-sig", "cp1250", "latin-1"):
+        try:
+            text = raw.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+
+    # sep=None detecteaza automat , ; sau tab
+    return pd.read_csv(io.StringIO(text), sep=None, engine="python")
 
 
 # =====================================
@@ -68,7 +97,7 @@ def upload_reference():
 
     try:
         # Read reference CSV
-        df = pd.read_csv(file)
+        df = read_uploaded_csv(file)
 
         if df.empty:
             return jsonify({
@@ -79,19 +108,30 @@ def upload_reference():
         profile = build_profile(df)
         save_profile(profile)
 
-        # Train Machine Learning model
+        # Train Machine Learning model (None if no numeric columns)
         model_bundle = train_anomaly_model(df)
+
+        if model_bundle:
+            features_used = model_bundle["feature_columns"]
+            message = (
+                "Reference dataset uploaded successfully. "
+                "ML model trained."
+            )
+        else:
+            features_used = []
+            message = (
+                "Reference dataset uploaded successfully. "
+                "No numeric columns found, so ML detection is skipped."
+            )
 
         return jsonify({
             "status": "success",
-            "message": (
-                "Reference dataset uploaded successfully. "
-                "ML model trained."
-            ),
+            "message": message,
+            "reference_name": file.filename,
             "rows": len(df),
             "columns": len(df.columns),
             "column_names": df.columns.tolist(),
-            "features_used": model_bundle["feature_columns"],
+            "features_used": features_used,
 
             # Complete data profile
             "profile": profile
@@ -130,7 +170,7 @@ def validate_dataset():
 
     try:
         # Read uploaded CSV
-        df = pd.read_csv(file)
+        df = read_uploaded_csv(file)
 
         if df.empty:
             return jsonify({
@@ -143,11 +183,13 @@ def validate_dataset():
         # Rule-based validation
         findings = validate_data(df, profile)
 
-        # Load trained ML model
+        # Load trained ML model (optional)
         model_bundle = load_anomaly_model()
 
-        # Detect anomalies
-        ml_results = score_with_model(df, model_bundle)
+        if model_bundle:
+            ml_results = score_with_model(df, model_bundle)
+        else:
+            ml_results = pd.DataFrame(columns=ML_COLUMNS)
 
         # Count detected anomalies
         anomalies = ml_results[
@@ -195,6 +237,7 @@ def validate_dataset():
             "rows": len(df),
             "columns": len(df.columns),
             "column_names": df.columns.tolist(),
+            "ml_enabled": model_bundle is not None,
 
             # Rule-based validation results
             "total_issues": len(findings),

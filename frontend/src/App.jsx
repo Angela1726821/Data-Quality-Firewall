@@ -175,17 +175,54 @@ function App() {
         ).toFixed(2)
       : "0.00";
 
-  const numericColumns = profile
-    ? Object.values(profile.column_profiles).filter(
-        (column) => column.numeric
-      ).length
-    : 0;
+  // >>> MODIFICAT: rolul coloanei vine din profil (role). Fallback pentru
+  // profiluri vechi, generate inainte sa existe campul "role".
+  const getColumnRole = (column) =>
+    column.role ??
+    (column.numeric
+      ? "numeric"
+      : column.allowed_values
+      ? "categorical"
+      : "free_text");
 
-  const categoricalColumns = profile
-    ? Object.values(profile.column_profiles).filter(
-        (column) => column.allowed_values
-      ).length
-    : 0;
+  const countByRole = (role) =>
+    profile
+      ? Object.values(profile.column_profiles).filter(
+          (column) => getColumnRole(column) === role
+        ).length
+      : 0;
+
+  const numericColumns = countByRole("numeric");
+  const categoricalColumns = countByRole("categorical");
+  const idColumns = countByRole("id");
+  const freeTextColumns = countByRole("free_text");
+
+  //  Data Quality Score
+  const qualityScore = (() => {
+    if (!validationResult || !validationResult.rows) return null;
+
+    // baza: procentul de randuri care trec de firewall
+    let score =
+      (validationResult.clean_count / validationResult.rows) * 100;
+
+    // penalizari structurale (nu apar in randuri)
+    const problems = (validationResult.findings || []).map(
+      (finding) => finding.Problem
+    );
+    if (problems.includes("Missing Columns")) score -= 15;
+    if (problems.includes("Unexpected Columns")) score -= 5;
+
+    return Math.max(0, Math.round(score));
+  })();
+
+  const qualityLabel =
+    qualityScore === null
+      ? "No dataset analyzed yet"
+      : qualityScore >= 90
+      ? "Excellent: safe to import"
+      : qualityScore >= 70
+      ? "Acceptable: review quarantined rows"
+      : "Poor: do not import without cleaning";
 
   // Dashboard
   const renderDashboard = () => (
@@ -208,15 +245,17 @@ function App() {
       </section>
 
       <section className="stats-grid">
+        {/*  cardul Data Quality Score */}
         <div className="stat-card">
           <div className="stat-top">
             <span>Data Quality Score</span>
             <span className="stat-icon blue">◈</span>
           </div>
-          <h2>--<small>/100</small></h2>
-          <p className="stat-description">
-            Quality score not calculated
-          </p>
+          <h2>
+            {qualityScore ?? "--"}
+            <small>/100</small>
+          </h2>
+          <p className="stat-description">{qualityLabel}</p>
         </div>
 
         <div className="stat-card">
@@ -420,9 +459,12 @@ function App() {
                 <p>Distribution of dataset attributes.</p>
               </div>
             </div>
+            {/* >>> MODIFICAT: afisam si ID-uri si text liber */}
             <div className="validation-summary">
               <p><strong>Numeric columns:</strong> {numericColumns}</p>
               <p><strong>Categorical columns:</strong> {categoricalColumns}</p>
+              <p><strong>Identifier columns:</strong> {idColumns}</p>
+              <p><strong>Free text columns:</strong> {freeTextColumns}</p>
               <p><strong>Total columns:</strong> {profile.columns.length}</p>
             </div>
           </div>
@@ -462,19 +504,29 @@ function App() {
                 </tr>
               </thead>
               <tbody>
+                {/* >>> MODIFICAT: categoria si informatiile depind de role */}
                 {profile.columns.map((name) => {
                   const column = profile.column_profiles[name];
+                  const role = getColumnRole(column);
 
-                  let category = "Categorical";
-                  let additionalInfo = "No additional information";
+                  let category = "Free text";
+                  let additionalInfo = "Not validated by value";
 
-                  if (column.numeric) {
+                  if (role === "numeric" && column.numeric) {
                     category = "Numeric";
                     additionalInfo =
-                      `IQR: ${column.numeric.lower_bound.toFixed(2)} – ${column.numeric.upper_bound.toFixed(2)}`;
-                  } else if (column.allowed_values) {
+                      `Expected range: ${column.numeric.lower_bound.toFixed(2)} – ${column.numeric.upper_bound.toFixed(2)}`;
+                  } else if (role === "numeric") {
+                    category = "Numeric";
+                    additionalInfo = "No values to build a range";
+                  } else if (role === "id") {
+                    category = "Identifier";
                     additionalInfo =
-                      `${column.allowed_values.length} allowed values`;
+                      "Excluded from outlier, ML and KPI checks";
+                  } else if (role === "categorical") {
+                    category = "Categorical";
+                    additionalInfo =
+                      `${column.allowed_values?.length ?? 0} allowed values`;
                   }
 
                   return (
@@ -607,9 +659,13 @@ function App() {
               </div>
             )}
 
+            {/*  afisam numele referintei active */}
             {uploadResult && (
               <div className="upload-result">
                 <strong>Reference dataset processed successfully</strong>
+                {uploadResult.reference_name && (
+                  <p>Active reference: {uploadResult.reference_name}</p>
+                )}
                 <p>Rows: {uploadResult.rows}</p>
                 <p>Columns: {uploadResult.columns}</p>
                 <p>
@@ -817,7 +873,12 @@ function App() {
                 </table>
               </div>
             ) : (
-              <p>No ML results available.</p>
+              /* mesaj clar cand ML este dezactivat */
+              <p>
+                {validationResult.ml_enabled === false
+                  ? "ML detection is disabled: the reference dataset has no numeric columns."
+                  : "No ML results available."}
+              </p>
             )}
           </section>
         </>
@@ -940,6 +1001,15 @@ function App() {
             </div>
           </div>
 
+          <div className="info-notice">
+            <strong>Important:</strong>
+            Numeric outliers are values that fall outside the statistical
+            range learned from the reference dataset. They are flagged
+            for review because they may be unusual, but they are not
+            necessarily invalid. A value can be legitimate depending
+            on the business context.
+          </div>
+
           {quarantinedRecords.length > 0 ? (
             <div className="table-container">
               <table className="results-table">
@@ -1019,6 +1089,8 @@ function App() {
         generated_at: new Date().toISOString(),
         dataset: validationFile?.name || "Validation dataset",
         summary: {
+          //  scorul apare si in raportul exportat
+          data_quality_score: qualityScore,
           rows_analyzed: validationResult.rows,
           columns: validationResult.columns,
           total_rule_based_issues: validationResult.total_issues,
@@ -1132,6 +1204,11 @@ function App() {
                 {validationResult.rows > 0
                   ? ((cleanCount / validationResult.rows) * 100).toFixed(2)
                   : "0.00"}%
+              </p>
+              {/* >>> NOU: scorul si in Reports */}
+              <p>
+                <strong>Data Quality Score:</strong>{" "}
+                {qualityScore ?? "--"}/100
               </p>
             </div>
           </div>

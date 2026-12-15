@@ -29,13 +29,15 @@ def split_clean_and_quarantine(
                 row_reasons[idx].append(f"[{item['Problem']}] {item['Column']}")
 
     # 2. Adăugăm anomaliile detectate de modelul ML (ml_detector.py)
-    anomalies = ml_results[ml_results["Prediction"] == "Anomaly"]
-    for _, row in anomalies.iterrows():
-        idx = int(row["Row"]) - 2
-        if idx in row_reasons:
-            row_reasons[idx].append(
-                f"[ML Anomaly] Score {row['Anomaly Score']:.1f}/100"
-            )
+    #    ml_results poate fi gol daca setul de referinta nu are coloane numerice.
+    if not ml_results.empty:
+        anomalies = ml_results[ml_results["Prediction"] == "Anomaly"]
+        for _, row in anomalies.iterrows():
+            idx = int(row["Row"]) - 2
+            if idx in row_reasons:
+                row_reasons[idx].append(
+                    f"[ML Anomaly] Score {row['Anomaly Score']:.1f}/100"
+                )
 
     quarantine_indices = [idx for idx, reasons in row_reasons.items() if reasons]
     clean_df = df.drop(index=quarantine_indices).copy()
@@ -106,7 +108,8 @@ def analyze_downstream_impact(
     for col, col_info in profile["column_profiles"].items():
         if not col_info["type"].startswith(("int", "float")):
             continue
-        if col.lower() == "id" or col.lower().endswith("_id"):
+        # rolul "id" este stabilit de profiler (nume + structura valorilor)
+        if col_info.get("role") == "id":
             continue
         if col not in raw_df.columns:
             continue

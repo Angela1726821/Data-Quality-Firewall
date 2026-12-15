@@ -9,27 +9,26 @@ from sklearn.ensemble import IsolationForest
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 
+from profiler import is_id_like
+
 
 MODEL_PATH = Path("profiles/anomaly_model.joblib")
 
 
-def train_anomaly_model(clean_df, contamination=0.05):
-
-    numeric_columns = clean_df.select_dtypes(
-        include="number"
-    ).columns.tolist()
+def train_anomaly_model(clean_df, contamination=0.01):
+    """Antreneaza modelul. Returneaza None daca nu exista coloane numerice."""
 
     feature_columns = [
         column
-        for column in numeric_columns
-        if column.lower() != "id"
-        and not column.lower().endswith("_id")
+        for column in clean_df.select_dtypes(include="number").columns
+        if not is_id_like(clean_df[column], column)
     ]
 
     if not feature_columns:
-        raise ValueError(
-            "The clean CSV must contain at least one numeric column."
-        )
+        # Stergem modelul vechi, ca sa nu ramana cel de la alt dataset.
+        if MODEL_PATH.exists():
+            MODEL_PATH.unlink()
+        return None
 
     training_data = clean_df[feature_columns].apply(
         pd.to_numeric,
@@ -70,12 +69,10 @@ def train_anomaly_model(clean_df, contamination=0.05):
 
 
 def load_anomaly_model():
+    """Returneaza modelul sau None daca nu exista (ML este optional)."""
 
     if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            "The ML model does not exist. "
-            "Upload a clean CSV and train the model first."
-        )
+        return None
 
     return joblib.load(MODEL_PATH)
 

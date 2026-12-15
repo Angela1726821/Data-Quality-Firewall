@@ -899,3 +899,18 @@ footer span {
   font-size: 12px;
   font-weight: 600;
 }
+
+.info-notice {
+  background-color: #f3f6f8;
+  border-left: 4px solid #f15a3a;
+  padding: 14px 18px;
+  margin: 16px 0;
+  border-radius: 6px;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.info-notice strong {
+  color: #003b5c;
+}
