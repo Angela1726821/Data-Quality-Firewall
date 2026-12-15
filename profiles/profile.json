@@ -1,55 +1,65 @@
 {
-  "row_count": 15,
+  "row_count": 10,
   "columns": [
-    "product_category",
+    "order_id",
+    "region",
+    "category",
     "quantity",
     "unit_price",
-    "total_amount",
-    "payment_status"
+    "total_amount"
   ],
   "duplicate_rows": 0,
   "column_profiles": {
-    "product_category": {
+    "order_id": {
+      "type": "int64",
+      "missing_percent": 0.0,
+      "numeric": {
+        "lower_bound": 996.5,
+        "upper_bound": 1014.5
+      }
+    },
+    "region": {
       "type": "str",
       "missing_percent": 0.0,
       "allowed_values": [
-        "software",
-        "hardware",
-        "support",
-        "office"
+        "Bucharest",
+        "Cluj",
+        "Iasi",
+        "Timisoara"
+      ]
+    },
+    "category": {
+      "type": "str",
+      "missing_percent": 0.0,
+      "allowed_values": [
+        "Electronics",
+        "Furniture",
+        "Office"
       ]
     },
     "quantity": {
       "type": "int64",
       "missing_percent": 0.0,
       "numeric": {
-        "lower_bound": -1.5,
-        "upper_bound": 6.5
+        "lower_bound": -2.5,
+        "upper_bound": 7.5
       }
     },
     "unit_price": {
       "type": "int64",
       "missing_percent": 0.0,
       "numeric": {
-        "lower_bound": -2.5,
-        "upper_bound": 197.5
+        "lower_bound": -1062.5,
+        "upper_bound": 2337.5
       }
     },
     "total_amount": {
       "type": "int64",
       "missing_percent": 0.0,
       "numeric": {
-        "lower_bound": -91.25,
-        "upper_bound": 518.75
+        "lower_bound": -818.75,
+        "upper_bound": 3251.25
       }
-    },
-    "payment_status": {
-      "type": "str",
-      "missing_percent": 0.0,
-      "allowed_values": [
-        "paid",
-        "pending"
-      ]
     }
   }
 }
